@@ -97,9 +97,9 @@ const DocumentDetails = () => {
   const docName = document?.fileName || `${docType}_Document.jpg`;
   const vehicleName = document?.vehicle_name || 'Vehicle';
   const regNumber = document?.reg_number || document?.registrationNumber || '—';
-  const ownerName = document?.owner_name || document?.owner || 'Host';
-  const ownerEmail = document?.owner_email || 'host@example.com';
-  const uploadedDate = document?.uploaded_date || document?.uploadedDate || '2026-08-10';
+  const ownerName = document?.owner_name || document?.owner || '—';
+  const ownerEmail = document?.owner_email || '—';
+  const uploadedDate = document?.uploaded_date || document?.uploadedDate || null;
   const expiryDate = document?.expiry_date || document?.expiryDate || '—';
   const verificationScore = document?.verification_score || document?.aiScore || 85;
   const ocrData = document?.ocr_data || document?.ocrFields || {};

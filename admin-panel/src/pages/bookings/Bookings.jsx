@@ -381,14 +381,14 @@ const Bookings = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-slate-50 rounded-xl p-4 space-y-2">
                 <p className="text-xs font-semibold text-slate-500 uppercase">Customer Profile</p>
-                <p className="text-sm font-semibold text-slate-900">{selectedBooking.customer_name || selectedBooking.user}</p>
-                <p className="text-xs text-slate-500">{selectedBooking.customer_email || 'customer@example.in'}</p>
+                <p className="text-sm font-semibold text-slate-900">{selectedBooking.customer_name || selectedBooking.user || selectedBooking.renter?.full_name || 'Customer'}</p>
+                <p className="text-xs text-slate-500">{selectedBooking.customer_email || selectedBooking.renter?.email || '—'}</p>
               </div>
 
               <div className="bg-slate-50 rounded-xl p-4 space-y-2">
                 <p className="text-xs font-semibold text-slate-500 uppercase">Vehicle & Host</p>
-                <p className="text-sm font-semibold text-slate-900">{selectedBooking.car_name || selectedBooking.car}</p>
-                <p className="text-xs text-slate-500">Host: {selectedBooking.owner_name || selectedBooking.owner || 'Verified Host'}</p>
+                <p className="text-sm font-semibold text-slate-900">{selectedBooking.car_name || selectedBooking.car || 'Vehicle'}</p>
+                <p className="text-xs text-slate-500">Host: {selectedBooking.owner_name || selectedBooking.owner || selectedBooking.vehicle?.owner?.full_name || '—'}</p>
               </div>
             </div>
 

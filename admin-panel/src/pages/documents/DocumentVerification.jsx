@@ -158,8 +158,8 @@ const DocumentVerification = () => {
       header: 'Owner', 
       render: (doc) => (
         <div>
-          <p className="text-sm text-slate-900">{doc.owner_name || doc.owner}</p>
-          <p className="text-xs text-slate-500">{doc.owner_email || 'host@example.com'}</p>
+          <p className="text-sm text-slate-900">{doc.owner_name || doc.owner || '—'}</p>
+          <p className="text-xs text-slate-500">{doc.owner_email || '—'}</p>
         </div>
       )
     },

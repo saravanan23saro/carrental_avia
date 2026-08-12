@@ -40,5 +40,11 @@ module.exports = {
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || 'O-eufCz3z1iEWdakuVrrdEViY94',
   GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
 
+  // WhatsApp Business API Configuration
+  WHATSAPP_ACCESS_TOKEN: process.env.WHATSAPP_ACCESS_TOKEN,
+  WHATSAPP_PHONE_NUMBER_ID: process.env.WHATSAPP_PHONE_NUMBER_ID,
+  WHATSAPP_BUSINESS_ACCOUNT_ID: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID,
+  WHATSAPP_API_VERSION: process.env.WHATSAPP_API_VERSION || 'v20.0',
+
   NODE_ENV: process.env.NODE_ENV || 'development'
 };

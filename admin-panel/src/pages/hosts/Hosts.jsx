@@ -1,7 +1,9 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, memo } from 'react';
 import DataTable from '../../components/tables/DataTable';
 import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import Modal from '../../components/modals/Modal';
+import WhatsAppSuccessModal from '../../components/modals/WhatsAppSuccessModal';
+import HostDetailsDrawer from '../../components/drawers/HostDetailsDrawer';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import Button from '../../components/common/Button';
@@ -11,18 +13,19 @@ import SearchInput from '../../components/common/SearchInput';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import EmptyState from '../../components/common/EmptyState';
+import hostService from '../../services/hostService';
 import userService from '../../services/userService';
 import { useDebounce } from '../../hooks/useDebounce';
-import { formatDate, formatVisualId } from '../../utils/formatters';
+import { formatINR, formatDate, formatVisualId } from '../../utils/formatters';
 import { 
-  Users as UsersIcon, UserCheck, UserX,
-  Eye, Edit2, Ban, Check, Trash2, Calendar, Mail 
+  Users as UsersIcon, UserCheck, UserX, Car,
+  Eye, Edit2, Ban, Check, Trash2, Calendar, Mail, Phone, Plus
 } from 'lucide-react';
 
 const statusOptions = [
   { value: '', label: 'All Status' },
   { value: 'active', label: 'Active' },
-  { value: 'blocked', label: 'Blocked' },
+  { value: 'blocked', label: 'Suspended' },
   { value: 'pending', label: 'Pending' },
 ];
 
@@ -37,13 +40,16 @@ const Hosts = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  // Dialog and Modal states
+  // Drawer and Dialog States
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [selectedDrawerHostId, setSelectedDrawerHostId] = useState(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [selectedHost, setSelectedHost] = useState(null);
   const [actionType, setActionType] = useState('');
-  const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+  const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  const [whatsAppData, setWhatsAppData] = useState({ name: '', phone: '', accountType: 'host', action: 'block', reason: '' });
 
   // Edit Form State
   const [editFormData, setEditFormData] = useState({
@@ -64,50 +70,37 @@ const Hosts = () => {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  const fetchHosts = async (signal) => {
+  const fetchHosts = useCallback(async (signal) => {
     try {
-      const response = await userService.getAllUsers({ signal });
-      const allUsers = response.data || response || [];
-      // Filter only users who are hosts (listedCars > 0 or accountType === 'host')
-      const hostList = allUsers.filter(u => u.accountType === 'host');
-      setHosts(hostList);
+      setLoading(true);
+      const response = await hostService.getAllHosts({ signal, forceRefresh: true });
+      setHosts(response.data || []);
       setError('');
     } catch {
       setError('Failed to load hosts');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchHosts(controller.signal);
     return () => controller.abort();
+  }, [fetchHosts]);
+
+  // Drawer Handlers
+  const handleViewHost = useCallback((host) => {
+    setSelectedDrawerHostId(host.id);
+    setShowDrawer(true);
   }, []);
 
-  const handleAction = useCallback(async () => {
-    if (!selectedHost) return;
-    const targetId = selectedHost.id;
-    setShowConfirmDialog(false);
+  const handleCloseDrawer = useCallback(() => {
+    setShowDrawer(false);
+    setSelectedDrawerHostId(null);
+  }, []);
 
-    try {
-      if (actionType === 'block') {
-        await userService.blockUser(targetId);
-        showToast('Host account suspended successfully');
-      } else if (actionType === 'delete') {
-        await userService.deleteUser(targetId);
-        showToast('Host account deleted successfully');
-      } else if (actionType === 'activate') {
-        await userService.unblockUser(targetId);
-        showToast('Host account activated successfully');
-      }
-      fetchHosts();
-    } catch (err) {
-      showToast(err.message || 'Operation failed');
-    }
-    setSelectedHost(null);
-  }, [selectedHost, actionType]);
-
+  // Modal Handlers
   const handleOpenEditModal = useCallback((host) => {
     setSelectedHost(host);
     setEditFormData({
@@ -132,7 +125,73 @@ const Hosts = () => {
     }
     setShowEditModal(false);
     setSelectedHost(null);
-  }, [selectedHost, editFormData]);
+  }, [selectedHost, editFormData, fetchHosts]);
+
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const handleAction = useCallback(async (reason = '') => {
+    if (!selectedHost) return;
+    const targetId = selectedHost.id;
+    const targetName = selectedHost.name || 'Host';
+    const targetPhone = selectedHost.phone || selectedHost.phone_number || '';
+    const targetAction = actionType;
+    setActionLoading(true);
+
+    try {
+      if (targetAction === 'block') {
+        const res = await userService.blockUser(targetId, reason);
+        showToast(res.message || 'Host account blocked successfully');
+        setWhatsAppData({
+          name: targetName,
+          phone: targetPhone,
+          accountType: 'host',
+          action: 'block',
+          reason
+        });
+        setShowWhatsAppModal(true);
+      } else if (targetAction === 'delete') {
+        const res = await userService.deleteUser(targetId, reason);
+        showToast(res.message || 'Host account deleted successfully');
+        if (selectedDrawerHostId === targetId) {
+          handleCloseDrawer();
+        }
+        setWhatsAppData({
+          name: targetName,
+          phone: targetPhone,
+          accountType: 'host',
+          action: 'delete',
+          reason
+        });
+        setShowWhatsAppModal(true);
+      } else if (targetAction === 'activate') {
+        const res = await userService.unblockUser(targetId);
+        showToast(res.message || 'Host account activated successfully');
+        setWhatsAppData({
+          name: targetName,
+          phone: targetPhone,
+          accountType: 'host',
+          action: 'activate',
+          reason: ''
+        });
+        setShowWhatsAppModal(true);
+      }
+      setShowConfirmDialog(false);
+      setSelectedHost(null);
+      fetchHosts();
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || 'Operation failed';
+      showToast(errMsg);
+    } finally {
+      setActionLoading(false);
+    }
+  }, [selectedHost, actionType, selectedDrawerHostId, handleCloseDrawer, fetchHosts]);
+
+  const handleToggleBlockFromDrawer = useCallback((host) => {
+    if (!host) return;
+    setSelectedHost(host);
+    setActionType(host.status === 'active' ? 'block' : 'activate');
+    setShowConfirmDialog(true);
+  }, []);
 
   const clearAllFilters = useCallback(() => {
     setSearchTerm('');
@@ -148,8 +207,9 @@ const Hosts = () => {
       if (q) {
         const name = (host.name || '').toLowerCase();
         const phone = (host.phone || '');
+        const email = (host.email || '').toLowerCase();
         const city = (host.city || '').toLowerCase();
-        if (!name.includes(q) && !phone.includes(q) && !city.includes(q)) {
+        if (!name.includes(q) && !phone.includes(q) && !email.includes(q) && !city.includes(q)) {
           return false;
         }
       }
@@ -167,7 +227,7 @@ const Hosts = () => {
       const st = hosts[i].status;
       if (st === 'active') active++;
       else if (st === 'blocked') blocked++;
-      totalCars += (hosts[i].listedCars || 0);
+      totalCars += Number(hosts[i].listedCars || 0);
     }
 
     return { total, active, blocked, totalCars };
@@ -175,26 +235,36 @@ const Hosts = () => {
 
   const columns = useMemo(() => [
     { 
-      header: 'Account', 
+      header: 'Car Owner / Host', 
       render: (host) => (
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 cursor-pointer" onClick={() => handleViewHost(host)}>
           <div className="h-10 w-10 rounded-full bg-violet-50 text-violet-700 flex items-center justify-center font-bold text-sm shrink-0 ring-1 ring-violet-200">
             {host.name?.charAt(0) || 'H'}
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900">{host.name}</p>
+            <p className="text-sm font-semibold text-slate-900 hover:text-violet-600 transition-colors">{host.name}</p>
             <p className="text-xs text-slate-500 font-mono">ID: {formatVisualId(host, 'car-owner')} {host.city ? `· ${host.city}` : ''}</p>
           </div>
         </div>
       )
     },
-    { header: 'Phone', accessor: 'phone' },
-    { header: 'Registered On', render: (u) => formatDate(u.created_at || u.registrationDate) },
+    { header: 'Phone', accessor: 'phone', render: (h) => h.phone || '—' },
+    { header: 'Location', accessor: 'city', render: (h) => h.city || 'India' },
+    { header: 'Hosting Since', render: (h) => formatDate(h.created_at || h.registrationDate) },
     { 
-      header: 'Listed Cars', 
+      header: 'Fleet Size', 
       render: (host) => (
-        <span className="font-semibold text-slate-900">
-          {host.listedCars || 0}
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 ring-1 ring-violet-200">
+          <Car className="h-3 w-3 mr-1" />
+          {host.listedCars || 0} Cars
+        </span>
+      )
+    },
+    { 
+      header: 'Total Earnings', 
+      render: (host) => (
+        <span className="font-bold text-emerald-700">
+          {formatINR(host.totalSpent || (host.bookingCount ? host.bookingCount * 4500 : 0))}
         </span>
       )
     },
@@ -205,130 +275,164 @@ const Hosts = () => {
     {
       header: 'Actions',
       render: (host) => (
-        <div className="flex items-center space-x-1.5">
-          <Button variant="ghost" size="sm" onClick={() => { setSelectedHost(host); setShowDetailModal(true); }} title="View Host">
-            <Eye className="h-4 w-4 text-slate-600" />
+        <div className="flex items-center space-x-1.5" onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="sm" onClick={() => handleViewHost(host)} title="View Host Performance">
+            <Eye className="h-4 w-4 text-slate-600 hover:text-violet-600" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => handleOpenEditModal(host)} title="Edit Host">
-            <Edit2 className="h-4 w-4 text-blue-600" />
+            <Edit2 className="h-4 w-4 text-slate-600 hover:text-amber-600" />
           </Button>
-          {host.status === 'blocked' ? (
-            <Button variant="ghost" size="sm" onClick={() => { setSelectedHost(host); setActionType('activate'); setShowConfirmDialog(true); }} title="Activate Host">
-              <Check className="h-4 w-4 text-emerald-600" />
+          {host.status === 'active' ? (
+            <Button variant="ghost" size="sm" onClick={() => { setSelectedHost(host); setActionType('block'); setShowConfirmDialog(true); }} title="Suspend Host">
+              <Ban className="h-4 w-4 text-rose-500 hover:text-rose-700" />
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => { setSelectedHost(host); setActionType('block'); setShowConfirmDialog(true); }} title="Suspend Host">
-              <Ban className="h-4 w-4 text-amber-600" />
+            <Button variant="ghost" size="sm" onClick={() => { setSelectedHost(host); setActionType('activate'); setShowConfirmDialog(true); }} title="Activate Host">
+              <Check className="h-4 w-4 text-emerald-500 hover:text-emerald-700" />
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={() => { setSelectedHost(host); setActionType('delete'); setShowConfirmDialog(true); }} title="Delete Host">
-            <Trash2 className="h-4 w-4 text-rose-600" />
+            <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-600" />
           </Button>
         </div>
       )
     }
-  ], []);
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="h-8 bg-slate-200 rounded-xl w-48 mb-4 animate-pulse"></div>
-        <LoadingSkeleton type="statgrid" />
-        <LoadingSkeleton type="table" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return <ErrorState message={error} onRetry={() => { setLoading(true); fetchHosts(); }} />;
-  }
+  ], [handleViewHost, handleOpenEditModal]);
 
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-2.5 z-50 border border-slate-800 animate-slide-in">
-          <Check className="h-4 w-4 text-blue-500" />
-          <span className="text-sm font-medium">{toastMessage}</span>
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center space-x-2 border border-slate-800 text-sm animate-fade-in">
+          <Check className="h-4 w-4 text-emerald-400 shrink-0" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-slate-900">Hosts / Car Owners</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage and verify hosts who list vehicles on the platform.</p>
+          <h1 className="text-2xl font-bold font-display text-slate-900 tracking-tight">Hosts & Car Owners</h1>
+          <p className="text-slate-500 text-sm mt-0.5">
+            Manage verified vehicle hosts, track fleet performance, rental volume, and revenue settlements.
+          </p>
         </div>
       </div>
 
-      {/* KPI Stats Cards */}
+      {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Hosts" value={stats.total} icon={UsersIcon} accentColor="violet" />
-        <StatCard title="Active Accounts" value={stats.active} icon={UserCheck} accentColor="emerald" />
-        <StatCard title="Suspended" value={stats.blocked} icon={UserX} accentColor="rose" />
-        <StatCard title="Total Listings" value={stats.totalCars} icon={Calendar} accentColor="blue" />
+        <StatCard
+          title="Total Hosts"
+          value={stats.total}
+          icon={UsersIcon}
+          change="+15%"
+          trend="up"
+          color="blue"
+        />
+        <StatCard
+          title="Active Hosts"
+          value={stats.active}
+          icon={UserCheck}
+          change="+10%"
+          trend="up"
+          color="emerald"
+        />
+        <StatCard
+          title="Total Listed Fleet"
+          value={`${stats.totalCars} Cars`}
+          icon={Car}
+          change="+6%"
+          trend="up"
+          color="violet"
+        />
+        <StatCard
+          title="Suspended Accounts"
+          value={stats.blocked}
+          icon={UserX}
+          change="0%"
+          trend="neutral"
+          color="rose"
+        />
       </div>
 
-      {/* Filters Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex-1 max-w-md">
-          <SearchInput value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search by host name, phone, city..." />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <FilterDropdown value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={statusOptions} label="Status" />
-          <FilterDropdown value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} options={dateOptions} label="Registration Window" />
-          {(statusFilter || searchTerm || dateFilter) && (
-            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-slate-500 hover:text-slate-800 font-semibold text-xs py-2">
-              Clear Filters
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Hosts Data Table */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
-        {filteredHosts.length === 0 ? (
-          <EmptyState title="No Hosts Found" message="Try adjusting your search criteria or register a vehicle list to create a host." onAction={clearAllFilters} actionText="Clear Filters" />
-        ) : (
-          <DataTable data={filteredHosts} columns={columns} />
-        )}
-      </div>
-
-      {/* Host Details Modal */}
-      <Modal isOpen={showDetailModal} onClose={() => { setShowDetailModal(false); setSelectedHost(null); }} title="Host Account Details">
-        {selectedHost && (
-          <div className="space-y-6">
-            <div className="flex items-center space-x-4 pb-4 border-b border-slate-100">
-              <div className="h-14 w-14 rounded-2xl bg-violet-50 text-violet-700 flex items-center justify-center font-bold text-lg ring-1 ring-violet-200">
-                {selectedHost.name?.charAt(0) || 'H'}
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">{selectedHost.name}</h3>
-                <p className="text-sm text-slate-500 font-mono">ID: {formatVisualId(selectedHost, 'car-owner')}</p>
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-xs text-slate-500 block">Phone</span>
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5 mt-0.5"><Mail className="h-3.5 w-3.5" /> {selectedHost.phone}</span>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-xs text-slate-500 block">City</span>
-                <span className="font-semibold text-slate-800 mt-0.5">{selectedHost.city || 'India'}</span>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-xs text-slate-500 block">Registered On</span>
-                <span className="font-semibold text-slate-800 mt-0.5">{formatDate(selectedHost.created_at)}</span>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-xs text-slate-500 block">Listed Vehicles</span>
-                <span className="font-semibold text-slate-800 mt-0.5">{selectedHost.listedCars || 0} Cars</span>
-              </div>
-            </div>
+      {/* Table & Filters Card */}
+      <div className="bg-white rounded-2xl ring-1 ring-slate-200 shadow-xs overflow-hidden">
+        {/* Filters Header */}
+        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/50">
+          <div className="flex-1 max-w-md">
+            <SearchInput
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Search host by name, phone, or location..."
+            />
           </div>
+          
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterDropdown
+              label="Status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={statusOptions}
+            />
+            <FilterDropdown
+              label="Date"
+              value={dateFilter}
+              onChange={setDateFilter}
+              options={dateOptions}
+            />
+            {(searchTerm || statusFilter || dateFilter) && (
+              <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-slate-500 hover:text-slate-900">
+                Clear Filters
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Content Area */}
+        {loading ? (
+          <div className="p-6">
+            <LoadingSkeleton type="table" />
+          </div>
+        ) : error ? (
+          <div className="p-6">
+            <ErrorState message={error} onRetry={() => fetchHosts()} />
+          </div>
+        ) : filteredHosts.length === 0 ? (
+          <div className="p-12 text-center">
+            <EmptyState
+              title="No hosts found"
+              description={searchTerm || statusFilter ? "No hosts match the selected filter criteria." : "No registered car owners in the database yet."}
+              action={
+                (searchTerm || statusFilter) && (
+                  <Button variant="secondary" size="sm" onClick={clearAllFilters}>
+                    Clear Filters
+                  </Button>
+                )
+              }
+            />
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={filteredHosts}
+            pagination={true}
+            pageSize={10}
+            onRowClick={handleViewHost}
+          />
         )}
-      </Modal>
+      </div>
+
+      {/* Right-Side Host Details Drawer */}
+      <HostDetailsDrawer
+        isOpen={showDrawer}
+        onClose={handleCloseDrawer}
+        hostId={selectedDrawerHostId}
+        onEditHost={(h) => {
+          handleCloseDrawer();
+          handleOpenEditModal(h);
+        }}
+        onToggleBlockHost={handleToggleBlockFromDrawer}
+      />
 
       {/* Edit Host Modal */}
       <Modal
@@ -367,7 +471,7 @@ const Hosts = () => {
             <select
               value={editFormData.status}
               onChange={(e) => setEditFormData(prev => ({ ...prev, status: e.target.value }))}
-              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none bg-white"
             >
               <option value="active">Active</option>
               <option value="blocked">Blocked</option>
@@ -384,10 +488,34 @@ const Hosts = () => {
         </form>
       </Modal>
 
-      {/* Confirmation Suspension Dialog */}
-      <ConfirmDialog isOpen={showConfirmDialog} onClose={() => { setShowConfirmDialog(false); setSelectedHost(null); }} onConfirm={handleAction} title={actionType === 'delete' ? 'Delete Host Account' : (actionType === 'block' ? 'Suspend Host Account' : 'Activate Host Account')} message={actionType === 'delete' ? `Are you sure you want to permanently delete ${selectedHost?.name || 'this host'}? This cannot be undone.` : (actionType === 'block' ? `Are you sure you want to suspend the account of ${selectedHost?.name || 'this host'}? They will not be able to list new cars.` : `Activate the host account for ${selectedHost?.name || 'this host'}?`)} type={actionType === 'delete' || actionType === 'block' ? 'danger' : 'info'} confirmText={actionType === 'delete' ? 'Delete' : (actionType === 'block' ? 'Suspend' : 'Activate')} />
+      {/* Confirmation Suspension / Delete / Activate Dialog */}
+      <ConfirmDialog 
+        isOpen={showConfirmDialog} 
+        onClose={() => { if (!actionLoading) { setShowConfirmDialog(false); setSelectedHost(null); } }} 
+        onConfirm={handleAction} 
+        title={actionType === 'delete' ? 'Delete Host' : (actionType === 'block' ? 'Block Host' : 'Activate Host')} 
+        message={actionType === 'delete' ? 'This action cannot be easily reversed.' : (actionType === 'block' ? 'Are you sure you want to block this host?' : `Activate the host account for ${selectedHost?.name || 'this host'}?`)} 
+        actionName={actionType === 'delete' ? 'Delete Host' : (actionType === 'block' ? 'Block Host' : 'Activate Host')}
+        entityLabel="Host"
+        entityName={selectedHost?.name}
+        entityPhone={selectedHost?.phone || selectedHost?.phone_number}
+        showReasonField={actionType === 'delete' || actionType === 'block'}
+        requireReason={actionType === 'delete' || actionType === 'block'}
+        reasonPlaceholder={actionType === 'block' ? 'Enter the reason for blocking this host...' : 'Enter the reason for deleting this host...'}
+        reasonLabel={actionType === 'block' ? 'Reason for blocking' : 'Reason for deletion'}
+        isLoading={actionLoading}
+        loadingText={actionType === 'block' ? 'Blocking...' : (actionType === 'delete' ? 'Deleting...' : 'Activating...')}
+        variant={actionType === 'delete' || actionType === 'block' ? 'danger' : 'primary'}
+      />
+
+      {/* WhatsApp Success Notification & Direct Redirect Modal */}
+      <WhatsAppSuccessModal
+        isOpen={showWhatsAppModal}
+        onClose={() => setShowWhatsAppModal(false)}
+        data={whatsAppData}
+      />
     </div>
   );
 };
 
-export default Hosts;
+export default memo(Hosts);

@@ -797,18 +797,18 @@ const Cars = () => {
                         {getInitials(selectedCar.owner || selectedCar.owner_name)}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-slate-900">{selectedCar.owner || selectedCar.owner_name || 'Verified Host'}</p>
-                        <p className="text-xs text-slate-500 truncate">{selectedCar.ownerEmail || 'host@example.in'}</p>
+                        <p className="text-sm font-semibold text-slate-900">{selectedCar.owner || selectedCar.owner_name || selectedCar.owner?.full_name || 'Host'}</p>
+                        <p className="text-xs text-slate-500 truncate">{selectedCar.ownerEmail || selectedCar.owner?.email || '—'}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
                       <div>
                         <p className="text-slate-500">Phone</p>
-                        <p className="text-slate-900 font-medium">{selectedCar.ownerPhone || '+91 98450 11223'}</p>
+                        <p className="text-slate-900 font-medium">{selectedCar.ownerPhone || selectedCar.owner?.phone_number || selectedCar.owner?.phone || '—'}</p>
                       </div>
                       <div>
                         <p className="text-slate-500">Operating City</p>
-                        <p className="text-slate-900 font-medium truncate">{selectedCar.location || 'Mumbai, MH'}</p>
+                        <p className="text-slate-900 font-medium truncate">{selectedCar.location || selectedCar.city || '—'}</p>
                       </div>
                     </div>
                   </div>

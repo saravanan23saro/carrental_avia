@@ -15,8 +15,8 @@ import { Calendar, Clock, RefreshCw, Download, CreditCard, CheckCircle, Wallet, 
 
 const statusOptions = [
   { value: '', label: 'All Status' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'pending', label: 'Pending' },
+  { value: 'paid', label: 'Paid / Completed' },
+  { value: 'unpaid', label: 'Unpaid / Pending' },
   { value: 'failed', label: 'Failed' },
   { value: 'refunded', label: 'Refunded' },
 ];
@@ -25,12 +25,14 @@ const Payments = () => {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
   const [revenueStats, setRevenueStats] = useState({
-    totalRevenue: 2845000,
-    todayRevenue: 85200,
-    monthlyRevenue: 1240000,
-    pendingPayments: 168000,
-    refunds: 63000
+    totalRevenue: 0,
+    todayRevenue: 0,
+    monthlyRevenue: 0,
+    pendingPayments: 0,
+    refunds: 0
   });
   const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -87,8 +89,19 @@ const Payments = () => {
   const filteredPayments = useMemo(() => {
     const q = debouncedSearch.toLowerCase();
     return payments.filter(payment => {
-      const st = payment.payment_status || payment.status || '';
-      const matchesStatus = !statusFilter || st === statusFilter;
+      const st = String(payment.payment_status || payment.status || '').toLowerCase();
+      const filter = statusFilter.toLowerCase();
+      
+      let matchesStatus = true;
+      if (filter) {
+        if (filter === 'paid' || filter === 'completed') {
+          matchesStatus = st === 'paid' || st === 'completed';
+        } else if (filter === 'unpaid' || filter === 'pending') {
+          matchesStatus = st === 'unpaid' || st === 'pending';
+        } else {
+          matchesStatus = st === filter;
+        }
+      }
       if (!matchesStatus) return false;
 
       if (q) {
@@ -147,7 +160,7 @@ const Payments = () => {
       render: (p) => (
         <div className="flex items-center space-x-1 text-xs text-slate-500">
           <Calendar className="h-3 w-3 text-slate-400" />
-          <span>{p.created_at || formatDate(p.date)}</span>
+          <span>{p.created_at ? formatDate(p.created_at) : '—'}</span>
         </div>
       )
     },

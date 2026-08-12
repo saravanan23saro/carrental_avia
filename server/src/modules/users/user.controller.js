@@ -1,4 +1,5 @@
 const { supabase } = require('../../config/supabase');
+const whatsappService = require('../../services/whatsappService');
 
 const getAllUsers = async (req, res, next) => {
   try {
@@ -168,6 +169,33 @@ const updateUser = async (req, res, next) => {
 const deleteUser = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const reason = (req.body?.reason || req.query?.reason || '')?.trim();
+
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reason is required for deleting an account'
+      });
+    }
+
+    // 1. Fetch user profile and vehicle ownership before deletion
+    const { data: targetUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    const { data: userVehicles } = await supabase
+      .from('vehicles')
+      .select('id')
+      .eq('owner_id', id);
+
+    const isHost = Array.isArray(userVehicles) && userVehicles.length > 0;
+    const accountType = isHost ? 'host' : 'user';
+    const recipientPhone = targetUser?.phone_number;
+    const recipientName = targetUser?.full_name || (isHost ? 'Host' : 'User');
+
+    // 2. Perform Account Deletion
     const { error } = await supabase.auth.admin.deleteUser(id);
     if (error) {
       // Fallback: if auth deletion fails or role issue, try deleting profile directly
@@ -178,9 +206,43 @@ const deleteUser = async (req, res, next) => {
       if (profileError) throw profileError;
     }
 
+    // 3. Dispatch WhatsApp Notification
+    let whatsappResult = { sent: false, message: 'No registered phone number found' };
+    if (recipientPhone) {
+      whatsappResult = await whatsappService.sendAccountStatusNotification({
+        phone: recipientPhone,
+        name: recipientName,
+        accountType,
+        action: 'delete',
+        reason
+      });
+    }
+
+    // 4. Audit Log
+    const auditRecord = {
+      adminId: req.user?.id || 'admin',
+      targetId: id,
+      targetName: recipientName,
+      targetPhone: recipientPhone || 'N/A',
+      accountType,
+      action: 'DELETE',
+      reason,
+      whatsappStatus: whatsappResult.sent ? 'SENT' : 'FAILED',
+      whatsappMessage: whatsappResult.message,
+      timestamp: new Date().toISOString()
+    };
+    console.log(`[AUDIT LOG] ${JSON.stringify(auditRecord)}`);
+
+    const entityLabel = isHost ? 'Host' : 'User';
+    const mainMessage = `${entityLabel} deleted successfully`;
+
     return res.status(200).json({
       success: true,
-      message: 'User deleted successfully'
+      message: mainMessage,
+      whatsappNotification: {
+        sent: whatsappResult.sent,
+        message: whatsappResult.message || (whatsappResult.sent ? 'Notification sent successfully' : 'Notification delivery failed')
+      }
     });
   } catch (error) {
     next(error);
@@ -190,6 +252,40 @@ const deleteUser = async (req, res, next) => {
 const blockUser = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const reason = (req.body?.reason || '')?.trim();
+
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reason is required for blocking an account'
+      });
+    }
+
+    // 1. Fetch user profile and vehicle status
+    const { data: targetUser, error: fetchError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchError || !targetUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    const { data: userVehicles } = await supabase
+      .from('vehicles')
+      .select('id')
+      .eq('owner_id', id);
+
+    const isHost = Array.isArray(userVehicles) && userVehicles.length > 0;
+    const accountType = isHost ? 'host' : 'user';
+    const recipientPhone = targetUser.phone_number;
+    const recipientName = targetUser.full_name || (isHost ? 'Host' : 'User');
+
+    // 2. Perform Account Block Operation
     const { data: profile, error } = await supabase
       .from('users')
       .update({ trust_score: 0 })
@@ -199,10 +295,41 @@ const blockUser = async (req, res, next) => {
 
     if (error) throw error;
 
+    // 3. Dispatch WhatsApp Notification
+    const whatsappResult = await whatsappService.sendAccountStatusNotification({
+      phone: recipientPhone,
+      name: recipientName,
+      accountType,
+      action: 'block',
+      reason
+    });
+
+    // 4. Audit Log
+    const auditRecord = {
+      adminId: req.user?.id || 'admin',
+      targetId: id,
+      targetName: recipientName,
+      targetPhone: recipientPhone,
+      accountType,
+      action: 'BLOCK',
+      reason,
+      whatsappStatus: whatsappResult.sent ? 'SENT' : 'FAILED',
+      whatsappMessage: whatsappResult.message,
+      timestamp: new Date().toISOString()
+    };
+    console.log(`[AUDIT LOG] ${JSON.stringify(auditRecord)}`);
+
+    const entityLabel = isHost ? 'Host' : 'User';
+    const mainMessage = `${entityLabel} blocked successfully`;
+
     return res.status(200).json({
       success: true,
-      message: 'User blocked successfully',
-      data: profile
+      message: mainMessage,
+      data: profile,
+      whatsappNotification: {
+        sent: whatsappResult.sent,
+        message: whatsappResult.message || (whatsappResult.sent ? 'Notification sent successfully' : 'Notification delivery failed')
+      }
     });
   } catch (error) {
     next(error);

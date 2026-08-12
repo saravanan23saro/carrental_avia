@@ -54,32 +54,9 @@ const Dashboard = () => {
     ...(dashboardData?.stats || {})
   };
 
-  const bookingTrends = dashboardData?.bookingTrends || [
-    { month: 'Jan', bookings: 120, revenue: 380000 },
-    { month: 'Feb', bookings: 145, revenue: 490000 },
-    { month: 'Mar', bookings: 190, revenue: 620000 },
-    { month: 'Apr', bookings: 175, revenue: 580000 },
-    { month: 'May', bookings: 210, revenue: 740000 },
-    { month: 'Jun', bookings: 260, revenue: 1035000 },
-  ];
-
-  const userGrowth = dashboardData?.userGrowth || [
-    { month: 'Jan', users: 120 },
-    { month: 'Feb', users: 145 },
-    { month: 'Mar', users: 178 },
-    { month: 'Apr', users: 201 },
-    { month: 'May', users: 234 },
-    { month: 'Jun', users: 267 },
-  ];
-
-  const carRegistration = dashboardData?.carRegistration || [
-    { month: 'Jan', cars: 15 },
-    { month: 'Feb', cars: 22 },
-    { month: 'Mar', cars: 18 },
-    { month: 'Apr', cars: 25 },
-    { month: 'May', cars: 20 },
-    { month: 'Jun', cars: 28 },
-  ];
+  const bookingTrends = dashboardData?.bookingTrends || [];
+  const userGrowth = dashboardData?.userGrowth || [];
+  const carRegistration = dashboardData?.carRegistration || [];
 
   const bookingLineSeries = useMemo(() => [
     { key: 'bookings', name: 'Monthly Bookings', color: '#f59e0b' }

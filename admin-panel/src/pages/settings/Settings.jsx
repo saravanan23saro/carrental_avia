@@ -22,7 +22,7 @@ const Settings = () => {
   const [adminProfile, setAdminProfile] = useState({
     name: 'Admin User',
     email: 'admin@carrental.in',
-    phone: '+91 98765 43210',
+    phone: '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
@@ -38,7 +38,7 @@ const Settings = () => {
   const [generalSettings, setGeneralSettings] = useState({
     appName: 'DriveAdmin Fleet Management',
     supportEmail: 'support@carrental.in',
-    contactPhone: '+91 1800 200 4400'
+    contactPhone: '+91 9626149938'
   });
   
   const [verificationSettings, setVerificationSettings] = useState({
