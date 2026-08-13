@@ -7,10 +7,10 @@ import LineChart from '../../components/charts/LineChart';
 import BarChart from '../../components/charts/BarChart';
 import dashboardService from '../../services/dashboardService';
 import { formatINR, formatINRCompact } from '../../utils/formatters';
-import { 
-  Users, UserCircle, Car, FileText, Calendar, 
-  CheckCircle, XCircle, Clock, Download, 
-  IndianRupee, ShieldCheck 
+import {
+  Users, UserCircle, Car, FileText, Calendar,
+  CheckCircle, XCircle, Clock, Download,
+  IndianRupee, ShieldCheck
 } from 'lucide-react';
 
 const Dashboard = () => {
@@ -23,7 +23,7 @@ const Dashboard = () => {
 
     const loadStats = async () => {
       try {
-        const res = await dashboardService.getDashboardStats({  });
+        const res = await dashboardService.getDashboardStats({});
         if (isMounted && res.data) {
           setDashboardData(res.data);
         }
@@ -256,11 +256,11 @@ const Dashboard = () => {
               ₹ INR
             </span>
           </div>
-          <BarChart 
-            data={bookingTrends} 
-            dataKey="month" 
-            series={revenueBarSeries} 
-            height={260} 
+          <BarChart
+            data={bookingTrends}
+            dataKey="month"
+            series={revenueBarSeries}
+            height={260}
             valueFormatter={(v) => formatINRCompact(v)}
           />
         </Card>

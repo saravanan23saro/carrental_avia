@@ -66,6 +66,29 @@ class AuthService {
       throw new Error(`User search failed: ${checkError.message}`);
     }
 
+    if (existingUser) {
+      // Reject login for deleted accounts
+      if (existingUser.is_deleted === true || existingUser.status === 'deleted') {
+        const delError = new Error('This account is no longer available.');
+        delError.statusCode = 403;
+        delError.code = 'ACCOUNT_DELETED';
+        throw delError;
+      }
+
+      // Reject login for blocked accounts
+      const isBlocked = existingUser.is_blocked === true || existingUser.status === 'blocked' || Number(existingUser.trust_score ?? 100) < 20;
+      if (isBlocked) {
+        const msg = existingUser.block_reason
+          ? `Your account has been blocked: ${existingUser.block_reason}. Please contact the administrator.`
+          : 'Your account has been blocked by the administrator.';
+        const blockError = new Error(msg);
+        blockError.statusCode = 403;
+        blockError.code = 'ACCOUNT_BLOCKED';
+        blockError.reason = existingUser.block_reason || null;
+        throw blockError;
+      }
+    }
+
     let userProfile = existingUser;
     let isNewUser = false;
 
@@ -75,7 +98,7 @@ class AuthService {
       // 3. User does not exist in DB: Create in auth.users using Admin API
       // Since phone numbers are unique, handle if user already exists in auth.users but not profiles
       let authUserId;
-      
+
       const { data: authUsers, error: listError } = await supabase.auth.admin.listUsers();
       const matchedAuthUser = authUsers?.users?.find(u => u.phone === phoneNumber);
 

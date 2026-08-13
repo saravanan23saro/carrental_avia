@@ -15,12 +15,18 @@ build/
 **/.env.local
 .env.*.local
 
-# Logs
+# Logs & Cache
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+coverage/
+**/coverage/
+.cache/
+**/.cache/
+.vite/
+**/.vite/
 
 # Uploads & Temporary files
 scratch/

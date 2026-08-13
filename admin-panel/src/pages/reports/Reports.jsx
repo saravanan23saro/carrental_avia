@@ -205,7 +205,7 @@ const Reports = () => {
     }
 
     const headers = columns.map(col => col.header);
-    const rows = tableData.map(row => 
+    const rows = tableData.map(row =>
       columns.map(col => {
         const val = row[col.accessor] !== undefined ? row[col.accessor] : '';
         return `"${String(val).replace(/"/g, '""')}"`;
@@ -217,7 +217,7 @@ const Reports = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const filename = `${selectedReportType}_report_${startDate || 'all'}_to_${endDate || 'all'}.csv`;
-    
+
     link.setAttribute('href', url);
     link.setAttribute('download', filename);
     document.body.appendChild(link);
@@ -235,8 +235,8 @@ const Reports = () => {
     }
 
     const reportTitle = reportTypeOptions.find(o => o.value === selectedReportType)?.label || 'Analytics Report';
-    const dateRangeText = startDate || endDate 
-      ? `Date Range: ${startDate || 'Start'} to ${endDate || 'End'}` 
+    const dateRangeText = startDate || endDate
+      ? `Date Range: ${startDate || 'Start'} to ${endDate || 'End'}`
       : 'Date Range: All Time';
 
     const printWindow = window.open('', '_blank');
@@ -353,29 +353,29 @@ const Reports = () => {
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard 
-          title="Total Bookings" 
-          value={summary.totalBookings.toLocaleString('en-IN')} 
-          icon={Calendar} 
-          accentColor="blue" 
+        <StatCard
+          title="Total Bookings"
+          value={summary.totalBookings.toLocaleString('en-IN')}
+          icon={Calendar}
+          accentColor="blue"
         />
-        <StatCard 
-          title="Gross Platform Revenue" 
-          value={formatINR(summary.totalRevenue)} 
-          icon={IndianRupee} 
-          accentColor="emerald" 
+        <StatCard
+          title="Gross Platform Revenue"
+          value={formatINR(summary.totalRevenue)}
+          icon={IndianRupee}
+          accentColor="emerald"
         />
-        <StatCard 
-          title="Active Customers" 
-          value={summary.activeUsers.toLocaleString('en-IN')} 
-          icon={Users} 
-          accentColor="teal" 
+        <StatCard
+          title="Active Customers"
+          value={summary.activeUsers.toLocaleString('en-IN')}
+          icon={Users}
+          accentColor="teal"
         />
-        <StatCard 
-          title="Verified Vehicles" 
-          value={summary.verifiedCars.toLocaleString('en-IN')} 
-          icon={Car} 
-          accentColor="indigo" 
+        <StatCard
+          title="Verified Vehicles"
+          value={summary.verifiedCars.toLocaleString('en-IN')}
+          icon={Car}
+          accentColor="indigo"
         />
       </div>
 

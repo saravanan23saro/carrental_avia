@@ -175,7 +175,21 @@ const hostService = {
         rentalHistory
       }
     };
+  },
+
+  createHost: async (hostData) => {
+    api.clearCache('/users');
+    const response = await api.post('/users', {
+      ...hostData,
+      accountType: 'host'
+    });
+    return {
+      success: true,
+      data: response.data?.data || response.data,
+      message: 'Host registered successfully'
+    };
   }
 };
 
 export default hostService;
+

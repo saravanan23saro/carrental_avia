@@ -7,8 +7,8 @@ import { Car as CarIcon, ArrowLeft, ShieldCheck, Zap, LineChart, Lock, AlertTria
 
 const Login = () => {
   const [loginMethod, setLoginMethod] = useState('email');
-  const [email, setEmail] = useState('admin@carrental.com');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [phone, setPhone] = useState('');

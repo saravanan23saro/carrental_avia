@@ -51,8 +51,8 @@ const Payments = () => {
     const fetchPaymentsData = async () => {
       try {
         const [paymentsRes, statsRes] = await Promise.allSettled([
-          paymentService.getAllPayments({  }),
-          paymentService.getRevenueStats({  })
+          paymentService.getAllPayments({}),
+          paymentService.getRevenueStats({})
         ]);
 
         if (isMounted) {
@@ -91,7 +91,7 @@ const Payments = () => {
     return payments.filter(payment => {
       const st = String(payment.payment_status || payment.status || '').toLowerCase();
       const filter = statusFilter.toLowerCase();
-      
+
       let matchesStatus = true;
       if (filter) {
         if (filter === 'paid' || filter === 'completed') {
@@ -117,8 +117,8 @@ const Payments = () => {
   }, [payments, statusFilter, debouncedSearch]);
 
   const columns = useMemo(() => [
-    { 
-      header: 'Transaction ID', 
+    {
+      header: 'Transaction ID',
       render: (p) => (
         <span className="font-mono text-xs font-semibold text-slate-900">
           {formatVisualId(p.transaction_id || p.id, 'txn')}
@@ -126,24 +126,24 @@ const Payments = () => {
       )
     },
     { header: 'Customer', render: (p) => p.customer_name || p.user },
-    { 
-      header: 'Booking ID', 
+    {
+      header: 'Booking ID',
       render: (p) => (
         <span className="font-mono text-xs text-slate-600">
           {formatVisualId(p.booking_id || p.booking, 'booking')}
         </span>
       )
     },
-    { 
-      header: 'Amount', 
+    {
+      header: 'Amount',
       render: (p) => (
         <span className="text-sm font-bold text-slate-900">
           {formatINR(p.amount)}
         </span>
       )
     },
-    { 
-      header: 'Method', 
+    {
+      header: 'Method',
       render: (p) => (
         <div className="flex items-center space-x-1.5 text-xs text-slate-700">
           <CreditCard className="h-3.5 w-3.5 text-slate-400" />
@@ -151,12 +151,12 @@ const Payments = () => {
         </div>
       )
     },
-    { 
-      header: 'Status', 
+    {
+      header: 'Status',
       render: (p) => <StatusBadge status={p.payment_status || p.status} />
     },
-    { 
-      header: 'Date & Time', 
+    {
+      header: 'Date & Time',
       render: (p) => (
         <div className="flex items-center space-x-1 text-xs text-slate-500">
           <Calendar className="h-3 w-3 text-slate-400" />
@@ -295,9 +295,9 @@ const Payments = () => {
           }
         />
       ) : (
-        <DataTable 
-          data={filteredPayments} 
-          columns={columns} 
+        <DataTable
+          data={filteredPayments}
+          columns={columns}
           searchable={false}
           pagination={true}
           pageSize={10}

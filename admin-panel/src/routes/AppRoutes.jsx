@@ -15,7 +15,6 @@ const Bookings = lazy(() => import('../pages/bookings/Bookings'));
 const Payments = lazy(() => import('../pages/payments/Payments'));
 const Reports = lazy(() => import('../pages/reports/Reports'));
 const Settings = lazy(() => import('../pages/settings/Settings'));
-const TestShell = lazy(() => import('../pages/test/TestShell'));
 
 const ProtectedRoute = () => {
   const token = localStorage.getItem('token');
@@ -41,7 +40,6 @@ const AppRoutes = () => {
         <Route path="/auth/login" element={<Navigate to="/login" replace />} />
         <Route element={<ProtectedRoute />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="test-shell" element={<TestShell />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="users" element={<Users />} />
           <Route path="hosts" element={<Hosts />} />

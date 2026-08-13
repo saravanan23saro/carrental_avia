@@ -16,8 +16,8 @@ import EmptyState from '../../components/common/EmptyState';
 import userService from '../../services/userService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatINR, formatDate, formatVisualId } from '../../utils/formatters';
-import { 
-  Users as UsersIcon, UserCheck, UserX, UserPlus, 
+import {
+  Users as UsersIcon, UserCheck, UserX, UserPlus,
   Eye, Ban, Check, Edit2, Trash2, Plus
 } from 'lucide-react';
 
@@ -38,7 +38,7 @@ const Users = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   // Drawer and Dialog States
   const [showDrawer, setShowDrawer] = useState(false);
   const [selectedDrawerUserId, setSelectedDrawerUserId] = useState(null);
@@ -106,6 +106,7 @@ const Users = () => {
     setFormData({
       name: '',
       phone: '',
+      email: '',
       city: '',
       status: 'active'
     });
@@ -118,6 +119,7 @@ const Users = () => {
     setFormData({
       name: user.name || '',
       phone: user.phone || '',
+      email: user.email || '',
       city: user.city || '',
       status: user.status || 'active'
     });
@@ -281,8 +283,8 @@ const Users = () => {
   }, [users]);
 
   const columns = useMemo(() => [
-    { 
-      header: 'Account', 
+    {
+      header: 'Account',
       render: (user) => (
         <div className="flex items-center space-x-3 cursor-pointer" onClick={() => handleViewUser(user)}>
           <div className="h-10 w-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0 ring-1 ring-blue-200">
@@ -306,24 +308,24 @@ const Users = () => {
     { header: 'Email', accessor: 'email', render: (u) => u.email || '—' },
     { header: 'Phone', accessor: 'phone', render: (u) => u.phone || '—' },
     { header: 'Registered On', render: (u) => formatDate(u.created_at || u.registrationDate) },
-    { 
-      header: 'Bookings', 
+    {
+      header: 'Bookings',
       render: (user) => (
         <span className="font-semibold text-slate-900">
           {user.bookingCount || user.bookingsCount || 0}
         </span>
       )
     },
-    { 
-      header: 'Total Spent', 
+    {
+      header: 'Total Spent',
       render: (user) => (
         <span className="font-semibold text-slate-900">
           {formatINR(user.totalSpent || 0)}
         </span>
       )
     },
-    { 
-      header: 'Status', 
+    {
+      header: 'Status',
       render: (user) => <StatusBadge status={user.status} />
     },
     {
@@ -424,7 +426,7 @@ const Users = () => {
               placeholder="Search by name, phone, email, or city..."
             />
           </div>
-          
+
           <div className="flex flex-wrap items-center gap-2">
             <FilterDropdown
               label="Status"
@@ -522,27 +524,35 @@ const Users = () => {
                 required
               />
               <Input
+                label="Email Address"
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="user@carrental.in"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
                 label="City"
                 value={formData.city}
                 onChange={(e) => setFormData(prev => ({ ...prev, city: e.target.value }))}
                 placeholder="e.g. Mumbai"
               />
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+                  Account Status
+                </label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+                >
+                  <option value="active">Active</option>
+                  <option value="pending">Pending</option>
+                  <option value="blocked">Blocked</option>
+                </select>
+              </div>
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Account Status
-            </label>
-            <select
-              value={formData.status}
-              onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
-              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-            >
-              <option value="active">Active</option>
-              <option value="pending">Pending</option>
-              <option value="blocked">Blocked</option>
-            </select>
           </div>
 
           <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100">

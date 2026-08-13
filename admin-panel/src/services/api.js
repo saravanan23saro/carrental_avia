@@ -31,13 +31,13 @@ api.interceptors.response.use(
       console.log(`[API Canceled] Request was canceled (expected on unmount)`);
       return Promise.reject(error);
     }
-    
+
     const fullUrl = `${error.config?.baseURL || ''}${error.config?.url || ''}`;
     console.error(`[API Error] ${error.config?.method?.toUpperCase()} ${fullUrl}`);
     console.error(`  Status: ${error.response?.status}`);
     console.error(`  Response: ${JSON.stringify(error.response?.data)}`);
     console.error(`  Error Message: ${error.message}`);
-    
+
     if (error.response && error.response.status === 401) {
       console.error('  Unauthorized - clearing tokens and redirecting to login');
       localStorage.removeItem('token');

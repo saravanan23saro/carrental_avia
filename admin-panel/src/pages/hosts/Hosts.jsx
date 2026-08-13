@@ -17,7 +17,7 @@ import hostService from '../../services/hostService';
 import userService from '../../services/userService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatINR, formatDate, formatVisualId } from '../../utils/formatters';
-import { 
+import {
   Users as UsersIcon, UserCheck, UserX, Car,
   Eye, Edit2, Ban, Check, Trash2, Calendar, Mail, Phone, Plus
 } from 'lucide-react';
@@ -39,7 +39,7 @@ const Hosts = () => {
   const [hosts, setHosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   // Drawer and Dialog States
   const [showDrawer, setShowDrawer] = useState(false);
   const [selectedDrawerHostId, setSelectedDrawerHostId] = useState(null);
@@ -47,9 +47,19 @@ const Hosts = () => {
   const [selectedHost, setSelectedHost] = useState(null);
   const [actionType, setActionType] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [whatsAppData, setWhatsAppData] = useState({ name: '', phone: '', accountType: 'host', action: 'block', reason: '' });
+
+  // Add Host Form State
+  const [addFormData, setAddFormData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    city: '',
+    status: 'active'
+  });
 
   // Edit Form State
   const [editFormData, setEditFormData] = useState({
@@ -101,6 +111,42 @@ const Hosts = () => {
   }, []);
 
   // Modal Handlers
+  const handleOpenAddModal = useCallback(() => {
+    setAddFormData({
+      name: '',
+      phone: '',
+      email: '',
+      city: '',
+      status: 'active'
+    });
+    setShowAddModal(true);
+  }, []);
+
+  const handleAddSubmit = useCallback(async (e) => {
+    e.preventDefault();
+    if (!addFormData.name || !addFormData.phone) return;
+
+    try {
+      const res = await hostService.createHost(addFormData);
+      if (res.data) {
+        const newHost = {
+          ...res.data,
+          accountType: 'host',
+          listedCars: 0,
+          bookingCount: 0,
+          totalSpent: 0,
+          created_at: res.data.created_at || new Date().toISOString()
+        };
+        setHosts(prev => [newHost, ...prev]);
+        showToast('Host registered successfully');
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || 'Failed to create host';
+      showToast(errMsg);
+    }
+    setShowAddModal(false);
+  }, [addFormData]);
+
   const handleOpenEditModal = useCallback((host) => {
     setSelectedHost(host);
     setEditFormData({
@@ -234,8 +280,8 @@ const Hosts = () => {
   }, [hosts]);
 
   const columns = useMemo(() => [
-    { 
-      header: 'Car Owner / Host', 
+    {
+      header: 'Car Owner / Host',
       render: (host) => (
         <div className="flex items-center space-x-3 cursor-pointer" onClick={() => handleViewHost(host)}>
           <div className="h-10 w-10 rounded-full bg-violet-50 text-violet-700 flex items-center justify-center font-bold text-sm shrink-0 ring-1 ring-violet-200">
@@ -251,8 +297,8 @@ const Hosts = () => {
     { header: 'Phone', accessor: 'phone', render: (h) => h.phone || '—' },
     { header: 'Location', accessor: 'city', render: (h) => h.city || 'India' },
     { header: 'Hosting Since', render: (h) => formatDate(h.created_at || h.registrationDate) },
-    { 
-      header: 'Fleet Size', 
+    {
+      header: 'Fleet Size',
       render: (host) => (
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 ring-1 ring-violet-200">
           <Car className="h-3 w-3 mr-1" />
@@ -260,16 +306,16 @@ const Hosts = () => {
         </span>
       )
     },
-    { 
-      header: 'Total Earnings', 
+    {
+      header: 'Total Earnings',
       render: (host) => (
         <span className="font-bold text-emerald-700">
           {formatINR(host.totalSpent || (host.bookingCount ? host.bookingCount * 4500 : 0))}
         </span>
       )
     },
-    { 
-      header: 'Status', 
+    {
+      header: 'Status',
       render: (host) => <StatusBadge status={host.status} />
     },
     {
@@ -317,6 +363,10 @@ const Hosts = () => {
             Manage verified vehicle hosts, track fleet performance, rental volume, and revenue settlements.
           </p>
         </div>
+        <Button variant="primary" onClick={handleOpenAddModal} className="shrink-0 shadow-sm">
+          <Plus className="h-4 w-4 mr-2" />
+          Add Host
+        </Button>
       </div>
 
       {/* Summary KPI Cards */}
@@ -366,7 +416,7 @@ const Hosts = () => {
               placeholder="Search host by name, phone, or location..."
             />
           </div>
-          
+
           <div className="flex flex-wrap items-center gap-2">
             <FilterDropdown
               label="Status"
@@ -434,6 +484,70 @@ const Hosts = () => {
         onToggleBlockHost={handleToggleBlockFromDrawer}
       />
 
+      {/* Add Host Modal */}
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Add New Car Owner / Host"
+        size="lg"
+      >
+        <form onSubmit={handleAddSubmit} className="space-y-4">
+          <Input
+            label="Full Name"
+            value={addFormData.name}
+            onChange={(e) => setAddFormData(prev => ({ ...prev, name: e.target.value }))}
+            placeholder="e.g. Rajesh Kumar"
+            required
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Phone Number"
+              value={addFormData.phone}
+              onChange={(e) => setAddFormData(prev => ({ ...prev, phone: e.target.value }))}
+              placeholder="+91 98765 43210"
+              required
+            />
+            <Input
+              label="Email Address"
+              type="email"
+              value={addFormData.email}
+              onChange={(e) => setAddFormData(prev => ({ ...prev, email: e.target.value }))}
+              placeholder="host@carrental.in"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="City / Region"
+              value={addFormData.city}
+              onChange={(e) => setAddFormData(prev => ({ ...prev, city: e.target.value }))}
+              placeholder="e.g. Mumbai, Maharashtra"
+            />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+                Initial Account Status
+              </label>
+              <select
+                value={addFormData.status}
+                onChange={(e) => setAddFormData(prev => ({ ...prev, status: e.target.value }))}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none bg-white"
+              >
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+                <option value="blocked">Blocked</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <Button variant="secondary" type="button" onClick={() => setShowAddModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit">
+              Register Host
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Edit Host Modal */}
       <Modal
         isOpen={showEditModal}
@@ -489,12 +603,12 @@ const Hosts = () => {
       </Modal>
 
       {/* Confirmation Suspension / Delete / Activate Dialog */}
-      <ConfirmDialog 
-        isOpen={showConfirmDialog} 
-        onClose={() => { if (!actionLoading) { setShowConfirmDialog(false); setSelectedHost(null); } }} 
-        onConfirm={handleAction} 
-        title={actionType === 'delete' ? 'Delete Host' : (actionType === 'block' ? 'Block Host' : 'Activate Host')} 
-        message={actionType === 'delete' ? 'This action cannot be easily reversed.' : (actionType === 'block' ? 'Are you sure you want to block this host?' : `Activate the host account for ${selectedHost?.name || 'this host'}?`)} 
+      <ConfirmDialog
+        isOpen={showConfirmDialog}
+        onClose={() => { if (!actionLoading) { setShowConfirmDialog(false); setSelectedHost(null); } }}
+        onConfirm={handleAction}
+        title={actionType === 'delete' ? 'Delete Host' : (actionType === 'block' ? 'Block Host' : 'Activate Host')}
+        message={actionType === 'delete' ? 'This action cannot be easily reversed.' : (actionType === 'block' ? 'Are you sure you want to block this host?' : `Activate the host account for ${selectedHost?.name || 'this host'}?`)}
         actionName={actionType === 'delete' ? 'Delete Host' : (actionType === 'block' ? 'Block Host' : 'Activate Host')}
         entityLabel="Host"
         entityName={selectedHost?.name}
