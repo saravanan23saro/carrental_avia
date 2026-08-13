@@ -15,6 +15,7 @@ const Bookings = lazy(() => import('../pages/bookings/Bookings'));
 const Payments = lazy(() => import('../pages/payments/Payments'));
 const Reports = lazy(() => import('../pages/reports/Reports'));
 const Settings = lazy(() => import('../pages/settings/Settings'));
+const Policies = lazy(() => import('../pages/policies/Policies'));
 
 const ProtectedRoute = () => {
   const token = localStorage.getItem('token');
@@ -49,6 +50,7 @@ const AppRoutes = () => {
           <Route path="bookings" element={<Bookings />} />
           <Route path="payments" element={<Payments />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="policies" element={<Policies />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

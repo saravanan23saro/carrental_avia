@@ -22,11 +22,13 @@ const AdminLayout = () => {
     const labelMap = {
       '/dashboard': 'Dashboard',
       '/users': 'Users',
+      '/hosts': 'Hosts',
       '/cars': 'Cars',
       '/documents': 'Document Verification',
       '/bookings': 'Bookings',
       '/payments': 'Payments',
       '/reports': 'Reports',
+      '/policies': 'Policies Management',
       '/settings': 'Settings',
     };
 

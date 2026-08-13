@@ -9,6 +9,7 @@ import {
   CreditCard, 
   BarChart3, 
   Settings,
+  ScrollText,
   ChevronLeft,
   ChevronRight,
   X,
@@ -29,6 +30,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed, mobileOpen, setMobileOpen }) => 
     { path: '/bookings', label: 'Bookings', icon: CalendarCheck },
     { path: '/payments', label: 'Payments', icon: CreditCard },
     { path: '/reports', label: 'Reports', icon: BarChart3 },
+    { path: '/policies', label: 'Policies', icon: ScrollText },
     { path: '/settings', label: 'Settings', icon: Settings },
   ];
 

@@ -9,6 +9,7 @@ const documentRoutes = require('./modules/documents/document.routes');
 const carCompatRoutes = require('./modules/vehicles/car-compat.routes');
 const userRoutes = require('./modules/users/user.routes');
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
+const policyRoutes = require('./modules/policies/policy.routes');
 const errorHandler = require('./shared/middlewares/error.middleware');
 
 const app = express();
@@ -395,6 +396,7 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/cars', carCompatRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/policies', policyRoutes);
 
 // Ignore browser favicon requests
 app.get('/favicon.ico', (req, res) => res.status(204).end());
