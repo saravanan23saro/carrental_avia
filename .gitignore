@@ -1,0 +1,48 @@
+<<<<<<< HEAD
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Production builds
+dist/
+**/dist/
+build/
+**/build/
+
+# Environment files & secrets
+.env
+**/.env
+.env.local
+**/.env.local
+.env.*.local
+
+# Logs & Cache
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+coverage/
+**/coverage/
+.cache/
+**/.cache/
+.vite/
+**/.vite/
+
+# Uploads & Temporary files
+scratch/
+uploads/
+**/uploads/*
+!**/uploads/.gitkeep
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+=======
+node_modules/
+.env
+*.log
+.DS_Store
+>>>>>>> 772d8f6 (policy)
